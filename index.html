@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<title>pretty-simple wasm</title>
+<meta name="color-scheme" content="dark">
+
+<script type="module">
+import { WASI } from 'https://esm.sh/@bjorn3/browser_wasi_shim'
+import Ansi2Html from 'https://esm.sh/ansi-to-html'
+
+
+let wasi = new WASI([], [], [], { debug: false });
+
+const ffiExports = {}
+const ffiImports = await import('./jsffi.js').then(mod => mod.default(ffiExports))
+
+const instance = (
+  await WebAssembly.instantiateStreaming(fetch('reactor.wasm'), {
+    wasi_snapshot_preview1: wasi.wasiImport,
+    ghc_wasm_jsffi: ffiImports,
+  })
+).instance;
+
+Object.assign(ffiExports, instance.exports)
+console.log('ffi exports', ffiExports)
+
+// The initialize() method will call the module's _initialize export
+// under the hood. This is only true for the wasi implementation used
+// in this example! If you're using another wasi implementation, do
+// read its source code to figure out whether you need to manually
+// call the module's _initialize export!
+wasi.initialize(instance);
+
+// This function is a part of GHC's RTS API. It must be called before
+// any other exported Haskell functions are called.
+await instance.exports.hs_init(0, 0);
+
+textarea.value = String.raw`Baz {unBaz = ["\29483","\29356","\12516\12462"]}`
+
+textarea.oninput = async () => {
+  const result = await instance.exports.pretty({}, textarea.value)
+
+  const ansi2Html = new Ansi2Html()
+  div.innerHTML = ansi2Html.toHtml(result)
+  console.log('ok')
+}
+
+textarea.oninput()
+console.log('done')
+</script>
+
+<textarea id="textarea" rows="5" cols="100"></textarea>
+<pre id="div"></pre>
