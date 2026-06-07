@@ -1,5 +1,5 @@
 packages:
   .
-  web
+--   web
 
-constraints: miso +jsaddle
+-- constraints: miso +jsaddle
