@@ -76,28 +76,7 @@ body {
 }
 
 .output {
-  color: white; /* for unannotated text e.g. data constructors */
+  color: #ddd; /* for unannotated text e.g. data constructors */
   margin-top: 0;
   margin-bottom: 0;
-}
-.annotation {
-  font-weight: bold;
-}
-.parens0 {
-  color: #f15acc
-}
-.parens1 {
-  color: #fffb88;
-}
-.parens2 {
-  color: #54c7e0;
-}
-.quote {
-  color: #ffffff;
-}
-.string {
-  color: #2578bd;
-}
-.num {
-  color: #83e377;
 }

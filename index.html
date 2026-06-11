@@ -34,7 +34,20 @@ wasi.initialize(instance);
 // any other exported Haskell functions are called.
 await instance.exports.hs_init(0, 0);
 
-async function update() {
+const ansi2Html = new Ansi2Html({
+  colors: {
+    10: '#83e377',  // num
+    11: '#54c7e0',  // parens0
+    12: '#2578bd',  // string
+    13: '#f15acc',  // parens0
+    14: '#fffb88',  // parens1
+    15: '#ffffff',  // quote
+  },
+})
+
+let currentInput = textarea.value
+async function update(x) {
+  if (x != null) currentInput = x
   const opts = {
     compact: optCompact.checked,
     compactParens: optCompactParens.checked,
@@ -42,15 +55,13 @@ async function update() {
     initialIndent: +optInitialIndent.valueAsNumber,
     pageWidth: +optPageWidth.valueAsNumber,
   }
-  const result = await instance.exports.pretty(opts, textarea.value)
+  const result = await instance.exports.pretty(opts, currentInput)
 
-  const ansi2Html = new Ansi2Html()
   output.innerHTML = ansi2Html.toHtml(result)
   console.log('update ok')
 }
 
 const inputs = [
-  textarea,
   optCompact,
   optCompactParens,
   optIndentAmount,
@@ -59,13 +70,10 @@ const inputs = [
   // optShouldEscape,
 ]
 
-inputs.forEach(inp => { inp.oninput = update })
+inputs.forEach(inp => { inp.oninput = () => update() })
 
-examples.onchange = () => {
-  textarea.value = examples.value
-  examples.value = examples.querySelector('option').textContent
-  update()
-}
+textarea.oninput = () => update(textarea.value)
+examples.onchange = () => update(examples.value)
 
 update()
 console.log('page loaded')
