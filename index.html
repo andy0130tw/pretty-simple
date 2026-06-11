@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <title>pretty-simple wasm</title>
 <meta name="color-scheme" content="dark">
+<link rel="stylesheet" href="style.css">
 
 <script type="module">
 import { WASI } from 'https://esm.sh/@bjorn3/browser_wasi_shim'
@@ -33,19 +34,77 @@ wasi.initialize(instance);
 // any other exported Haskell functions are called.
 await instance.exports.hs_init(0, 0);
 
-textarea.value = String.raw`Baz {unBaz = ["\29483","\29356","\12516\12462"]}`
-
-textarea.oninput = async () => {
-  const result = await instance.exports.pretty({}, textarea.value)
+async function update() {
+  const opts = {
+    compact: optCompact.checked,
+    compactParens: optCompactParens.checked,
+    indentAmount: +optIndentAmount.valueAsNumber,
+    initialIndent: +optInitialIndent.valueAsNumber,
+    pageWidth: +optPageWidth.valueAsNumber,
+  }
+  const result = await instance.exports.pretty(opts, textarea.value)
 
   const ansi2Html = new Ansi2Html()
-  div.innerHTML = ansi2Html.toHtml(result)
-  console.log('ok')
+  output.innerHTML = ansi2Html.toHtml(result)
+  console.log('update ok')
 }
 
-textarea.oninput()
-console.log('done')
+const inputs = [
+  textarea,
+  optCompact,
+  optCompactParens,
+  optIndentAmount,
+  optInitialIndent,
+  optPageWidth,
+  // optShouldEscape,
+]
+
+inputs.forEach(inp => { inp.oninput = update })
+
+examples.onchange = () => {
+  textarea.value = examples.value
+  examples.value = examples.querySelector('option').textContent
+  update()
+}
+
+update()
+console.log('page loaded')
 </script>
 
-<textarea id="textarea" rows="5" cols="100"></textarea>
-<pre id="div"></pre>
+<div class="root">
+    <div class="input"><textarea id="textarea" class="input-text"></textarea>
+        <div class="hackage">
+            A WASM demo of <a href="https://hackage.haskell.org/package/pretty-simple"><img src="https://img.shields.io/hackage/v/pretty-simple.svg"></a>
+            <select id="examples">
+                <option>Use example...</option>
+                <option>Foo 3 "hello" 'a'</option>
+                <option>[Foo [(),()] "hello" 'b']</option>
+                <option>Bar {barInt = 1, barA = [10,11], barList = [Foo 1.1 "" 'a',Foo 2.2 "hello" 'b']}</option>
+                <option>Baz {unBaz = ["\29483","\29356","\12516\12462"]}</option>
+                <option>AST [] [Def ((3,1),(5,30)) (Id "fact'" "fact'") [] (Forall ((3,9),(3,26)) [((Id "n" "n_0"),KPromote (TyCon (Id "Nat" "Nat")))])]</option>
+                <option>[("id",123),("state",1),("pass",1),("tested",100),("time",12345)]</option>
+                <option>2019-02-18 20:56:24.265489 UTC</option>
+                <option>192.168.0.1:8000</option>
+                <option>A @"type" 1</option>
+                <option>2+2</option>
+                <option>1.0e-2</option>
+                <option>"this string has non-printable characters: \b and \t"</option>
+            </select>
+        </div>
+    </div>
+    <div class="opts">
+        <label>Compact<input id="optCompact" type="checkbox"></label>
+        <label>Compact parentheses<input id="optCompactParens" type="checkbox"></label>
+        <label>Indentation<input id="optIndentAmount" type="range" min="0" max="10"></label>
+        <label>Initial indent<input id="optInitialIndent" type="range" min="0" max="20"></label>
+        <label>Page width<input id="optPageWidth" type="range" min="1" max="240"></label>
+        <!--<div>Non-printable characters
+            <select id="optShouldEscape">
+                <option>Escape</option>
+                <option>Don't escape</option>
+                <option>Literal</option>
+            </select>
+        </div>-->
+    </div>
+    <pre id="output" class="output"></pre>
+</div>
